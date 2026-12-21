@@ -41,6 +41,7 @@ class AssistantController(private val app: NovaApp) {
     private var lastInputVoice = false
     /** True while the first-party chat/voice screen is rendering controller state inline. */
     private var inlineMode = false
+    @Volatile private var appUiVisible = false
     private var ids = 0L
 
     private fun update(f: UiState.() -> UiState) = _state.update(f)
@@ -57,6 +58,19 @@ class AssistantController(private val app: NovaApp) {
     }
 
     // ---- entry points -------------------------------------------------------------------------
+
+    /** MainActivity owns normal chat/settings UI. Only wake-word entry points should escape to popup mode. */
+    fun setAppUiVisible(visible: Boolean) {
+        appUiVisible = visible
+        if (visible) {
+            inlineMode = true
+            cancelDismiss()
+            if (app.popup.isShowing()) app.popup.hide()
+            update { copy(visible = false, phase = Phase.IDLE, partial = "", streaming = "", status = "", level = 0f, typing = false) }
+        } else if (inlineMode) {
+            inlineMode = false
+        }
+    }
 
     fun activate(source: String, listen: Boolean = true) {
         scope.launch {
@@ -82,7 +96,7 @@ class AssistantController(private val app: NovaApp) {
     /** Leave the inline voice screen while keeping the conversation available to the chat screen. */
     fun deactivateInline() {
         if (!inlineMode) return
-        inlineMode = false
+        inlineMode = appUiVisible
         cancelDismiss()
         listenJob?.cancel()
         stopRecognizer()
@@ -236,7 +250,7 @@ class AssistantController(private val app: NovaApp) {
 
     /** Closes the popup and stops every sound Nova makes (voice, listening, earcons hold, audio focus). */
     fun dismiss(reason: String = "closed") {
-        inlineMode = false
+        inlineMode = appUiVisible
         if (_state.value.visible) AppLog.d("ctl", "popup closed ($reason)")
         cancelDismiss()
         listenJob?.cancel()
