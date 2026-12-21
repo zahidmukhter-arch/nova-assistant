@@ -194,7 +194,7 @@ fun NovaRoot(requested: MutableState<String?>) {
 }
 
 @Composable
-fun HomeScreen(push: (Screen) -> Unit) {
+fun LegacyHomeScreen(push: (Screen) -> Unit) {
     val ctx = LocalContext.current
     val app = ctx.app
     val activity = ctx.findHostActivity()
