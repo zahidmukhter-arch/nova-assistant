@@ -76,6 +76,8 @@ import java.util.Date
 
 enum class Screen(val title: String, val subtitle: String) {
     HOME("Nova", ""),
+    MENU("Menu", "NOVA settings and features"),
+    HANDS_FREE("Hands-free", "Voice assistant"),
     WAKE("Wake word", "Phrase, sensitivity, offline model, live test"),
     SPEECH("Speech input", "Recognizer, language, follow-up listening"),
     CUSTOM_WORDS("Custom words", "Teach Nova names and words it mishears"),
@@ -142,7 +144,7 @@ fun NovaRoot(requested: MutableState<String?>) {
     var firstRun by rememberPref(K.firstRunDone)
     Scaffold(
         topBar = {
-            if (current != Screen.HOME) {
+            if (current != Screen.HOME && current != Screen.MENU && current != Screen.HANDS_FREE) {
                 TopAppBar(
                     title = { Text(current.title) },
                     navigationIcon = {
@@ -157,6 +159,8 @@ fun NovaRoot(requested: MutableState<String?>) {
         Box(Modifier.padding(padding).fillMaxSize()) {
             when (current) {
                 Screen.HOME -> HomeScreen(push)
+                Screen.MENU -> NovaMenuScreen(push)
+                Screen.HANDS_FREE -> HandsFreeScreen(pop)
                 Screen.WAKE -> WakeScreen()
                 Screen.SPEECH -> SpeechScreen()
                 Screen.VOICE -> VoiceScreen()
