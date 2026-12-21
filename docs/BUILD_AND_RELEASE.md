@@ -40,7 +40,7 @@ adb logcat -d -s AndroidRuntime:E Nova:D llm:D agent:D
 
 `.github/workflows/build.yml` is configured for pushes to `nova-adaptive-foundation`, pull requests targeting `main` or the feature branch, and manual dispatch. It validates the Gradle wrapper, runs unit tests and lint, builds debug and release APKs, and uploads both artifacts.
 
-The first observed CI run failed before Gradle because the Android setup action attempted to install the obsolete SDK package `tools`. The workflow was changed to use the runner-provided `sdkmanager` directly. A successful run is still required before treating CI as green.
+The first observed CI run failed before Gradle because the Android setup action attempted to install the obsolete SDK package `tools`. The workflow now locates `sdkmanager` under `$ANDROID_HOME/cmdline-tools` and calls it by absolute path. The first two CI attempts failed before Gradle: the setup action requested an obsolete `tools` package, and the runner did not expose `sdkmanager` on PATH. A successful run after the latest path-discovery fix is still required before treating CI as green.
 
 ## Signing and release safety
 
