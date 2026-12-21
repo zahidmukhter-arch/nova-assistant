@@ -14,22 +14,34 @@
 - Native Android project using Kotlin and Jetpack Compose.
 - Application ID / namespace: `app.nova.assistant`.
 - Minimum SDK 26; compile SDK 36; target SDK 35.
-- Java 17 toolchain.
+- Java 17 compile toolchain; Gradle wrapper 8.14.3.
 - Declared LiteRT-LM Android dependency 0.19.1 and MediaPipe Tasks GenAI 0.10.35.
 - Declared Vosk Android dependency 0.3.75 and JNA 5.18.1.
-- README describes approximately 60 tools and a local-first voice assistant.
+- Main app uses a Compose Scaffold, TopAppBar and screen stack; adaptive behavior remains unverified.
+- Local LLM is hosted in a separate `:llm` process through a bound service.
+- ListenerService declares a microphone foreground-service type.
+- Home Assistant REST/OAuth integration and local SharedPreferences-based memory are present.
+- README describes approximately 60 tools; actual registry count and tool-by-tool behavior are not yet verified.
 - MIT license file exists; retain its notice and review all bundled third-party/model licenses separately.
+
+## Initial source-level risks
+
+- Remote API key, Hugging Face token and Home Assistant credentials are preference-backed; secure storage and migration need review.
+- Manifest and network security configuration permit cleartext traffic broadly to support local HTTP endpoints; scope this more narrowly.
+- Manifest requests a broad permission surface; audit necessity, runtime prompts and Android-version restrictions.
+- Current inspected GitHub Actions workflow is manual-only (`workflow_dispatch`) and builds a release APK; no automatic PR/push validation was found in that workflow.
+- The source's current theme uses Android dynamic colors on API 31+ and static schemes below API 31; adaptive layout support has not been demonstrated.
 
 ## Not yet established
 
-- Current clean build result and CI state.
-- Exact source-tree/module inventory and actual implementation status of each advertised tool.
-- Runtime compatibility and inference performance on Xiaomi Mi 10T / Android 12.
+- Clean baseline build result, lint/test results and CI state.
+- Complete source-tree and tool-registry inventory.
+- Runtime compatibility, inference latency, memory and thermal behavior on Xiaomi Mi 10T / Android 12.
 - Release APK availability and successful installation.
-- Accessibility, wake-word, notification and Home Assistant end-to-end test results.
+- Wake-word, accessibility, notification and Home Assistant end-to-end test results.
 
 ## Current phase
 
-**Phase 0 — Source baseline and reproducible build.**
+**Phase 0 — source baseline and reproducible build.**
 
 No build or runtime success is claimed until the baseline is executed and its logs/results are inspected.
