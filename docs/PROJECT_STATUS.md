@@ -21,7 +21,7 @@
 - Local LLM is hosted in a separate `:llm` process through a bound service.
 - ListenerService declares a microphone foreground-service type.
 - Home Assistant REST/OAuth integration and local SharedPreferences-based memory are present.
-- README describes approximately 60 tools; actual registry count and tool-by-tool behavior are not yet verified.
+- Source audit confirms 64 unique registered tool declarations; `docs/TOOL_REGISTRY_AUDIT.md` records the inventory. CI now checks the 64-name inventory and registry wiring, but there are no authored behavioral unit/instrumentation tests yet.
 - MIT license file exists; retain its notice and review all bundled third-party/model licenses separately.
 
 ## Initial source-level risks
@@ -34,7 +34,7 @@
 
 ## Not yet established
 
-- Clean baseline build result, lint/test results and target-device install. The first CI run (run 50744704163) failed in `android-actions/setup-android@v3` before Gradle: its setup script requested the obsolete SDK package `tools`. The workflow was changed to use the runner-provided `sdkmanager` directly; the corrected workflow run has not yet been observed.
+- Target-device install and runtime validation remain outstanding. CI run 50745241429 passed SDK setup, wrapper validation, the (currently test-file-empty) Gradle unit-test task, lint, debug/release APK builds and artifact upload. The workflow now also runs the static 64-tool registry integrity check.
 - Complete source-tree and tool-registry inventory.
 - Runtime compatibility, inference latency, memory and thermal behavior on Xiaomi Mi 10T / Android 12.
 - Release APK availability and successful installation.
