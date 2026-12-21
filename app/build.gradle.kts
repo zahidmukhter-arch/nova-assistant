@@ -60,6 +60,11 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.10.0")
     implementation("androidx.savedstate:savedstate-ktx:1.4.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.10.2")
+
+    // On-device attachment understanding: OCR and image labels.
+    implementation("com.google.mlkit:text-recognition:16.0.1")
+    implementation("com.google.mlkit:image-labeling:17.0.9")
 
     // On-device LLM engines
     implementation("com.google.ai.edge.litertlm:litertlm-android:0.19.1")   // .litertlm models (Gemma 4, Qwen 3.5, LFM...)
