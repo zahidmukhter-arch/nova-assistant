@@ -212,12 +212,12 @@ fun HandsFreeScreen(pop: () -> Unit) {
 }
 
 @Composable
-fun NovaMenuScreen(push: (Screen) -> Unit) {
+fun NovaMenuScreen(pop: () -> Unit, push: (Screen) -> Unit) {
     val destinations = Screen.entries.filter { it != Screen.HOME && it != Screen.MENU && it != Screen.HANDS_FREE }
     Column(
         Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFF7FAFC), Color(0xFFEAF1F5)))).padding(20.dp),
     ) {
-        Text("‹   Back to NOVA", color = IceBlue, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { push(Screen.HOME) }.padding(vertical = 8.dp))
+        Text("‹   Back to NOVA", color = IceBlue, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { pop() }.padding(vertical = 8.dp))
         Spacer(Modifier.height(8.dp))
         Text("NOVA MENU", color = Ink, fontSize = 23.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
         Text("Your assistant, tools and preferences", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
