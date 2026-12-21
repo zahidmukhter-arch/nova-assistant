@@ -29,7 +29,7 @@
 - Remote API key, Hugging Face token and Home Assistant credentials are preference-backed; secure storage and migration need review.
 - Manifest and network security configuration permit cleartext traffic broadly to support local HTTP endpoints; scope this more narrowly.
 - Manifest requests a broad permission surface; audit necessity, runtime prompts and Android-version restrictions.
-- Updated `.github/workflows/build.yml` to run on pushes to `nova-adaptive-foundation`, pull requests targeting `main` or the feature branch, and manual dispatch. It runs wrapper validation, unit tests, lint, debug/release APK builds and uploads APK artifacts. The first observed run exposed an SDK bootstrap issue; the action was removed and the workflow now invokes the runner's `sdkmanager` directly. Corrected-run success remains unverified.
+- Updated `.github/workflows/build.yml` to run on pushes to `nova-adaptive-foundation`, pull requests targeting `main` or the feature branch, and manual dispatch. It runs wrapper validation, unit tests, lint, debug/release APK builds and uploads APK artifacts. Two SDK bootstrap failures were diagnosed from job logs: obsolete `tools` package requested by the setup action, then `sdkmanager` missing from PATH. The action was removed; the workflow now discovers the installed SDK manager under `$ANDROID_HOME/cmdline-tools`. The latest correction is committed, but its CI execution and build result remain unverified.
 - The source's current theme uses Android dynamic colors on API 31+ and static schemes below API 31; adaptive layout support has not been demonstrated.
 
 ## Not yet established
