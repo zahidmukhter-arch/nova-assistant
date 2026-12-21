@@ -43,6 +43,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -68,6 +69,8 @@ fun HomeScreen(push: (Screen) -> Unit) {
     val ctx = LocalContext.current
     val nova = ctx.app
     var tick by remember { mutableIntStateOf(0) }
+    var showAllSetup by remember { mutableStateOf(false) }
+    val hostActivity = ctx.findHostActivity()
     var wakeOn by rememberPref(K.wakeEnabled)
     val phrase by rememberPref(K.wakePhrase)
     val wakeStatus by nova.wake.status.collectAsState()
@@ -206,10 +209,19 @@ fun HomeScreen(push: (Screen) -> Unit) {
                 val missing = Setup.missingRuntime(ctx)
                 if (missing.isNotEmpty()) {
                     Button(onClick = { permissionLauncher.launch(missing.toTypedArray()) }, modifier = Modifier.padding(top = 10.dp)) {
-                        Text("Review ${missing.size} permissions")
+                        Text("Grant missing permissions (${missing.size})")
                     }
-                } else {
+                }
+                val visibleSetup = if (showAllSetup) setupItems else setupItems.filter { !it.ok }.sortedByDescending { it.important }
+                if (visibleSetup.isEmpty()) {
                     Text("Core setup checks look good", Modifier.padding(top = 10.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary)
+                } else {
+                    visibleSetup.forEach { item ->
+                        SetupRow(item) { hostActivity?.let { item.fix(it) }; tick++ }
+                    }
+                }
+                TextButton(onClick = { showAllSetup = !showAllSetup }) {
+                    Text(if (showAllSetup) "Show only missing setup items" else "Show all setup items")
                 }
             }
         }
