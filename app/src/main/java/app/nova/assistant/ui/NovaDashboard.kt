@@ -1,10 +1,6 @@
 package app.nova.assistant.ui
 
-import android.Manifest
-import android.content.pm.PackageManager
-import android.os.Build
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -19,305 +15,269 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.content.ContextCompat
+import androidx.compose.ui.platform.LocalContext
 import app.nova.assistant.app
-import app.nova.assistant.core.K
-import app.nova.assistant.service.ListenerService
-import app.nova.assistant.speech.WakeWordEngine
-import java.text.DateFormat
-import java.util.Date
+import app.nova.assistant.core.Phase
+import app.nova.assistant.core.Who
+
+private val IceBlue = Color(0xFF4E9FD0)
+private val IceCyan = Color(0xFF76D5E8)
+private val Ink = Color(0xFF263642)
+private val PaleBlue = Color(0xFFE1F1F8)
 
 @Composable
 fun HomeScreen(push: (Screen) -> Unit) {
-    val ctx = LocalContext.current
-    val nova = ctx.app
-    var tick by remember { mutableIntStateOf(0) }
-    var showAllSetup by remember { mutableStateOf(false) }
-    val hostActivity = ctx.findHostActivity()
-    var wakeOn by rememberPref(K.wakeEnabled)
-    val phrase by rememberPref(K.wakePhrase)
-    val wakeStatus by nova.wake.status.collectAsState()
-    val running by ListenerService.running.collectAsState()
-    val pausedUntil by ListenerService.pausedUntil.collectAsState()
-    val silent by nova.wake.silentInput.collectAsState()
-
-    val micLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
-        tick++
-        if (result[Manifest.permission.RECORD_AUDIO] == true && wakeOn) ListenerService.start(ctx, "dashboard")
-    }
-    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
-        tick++
-        if (wakeOn) ListenerService.start(ctx, "dashboard")
-    }
-    fun setWake(enabled: Boolean) {
-        wakeOn = enabled
-        if (!enabled) {
-            ListenerService.stop(ctx)
-            return
-        }
-        val needed = buildList {
-            add(Manifest.permission.RECORD_AUDIO)
-            if (Build.VERSION.SDK_INT >= 33) add(Manifest.permission.POST_NOTIFICATIONS)
-        }.filter { ContextCompat.checkSelfPermission(ctx, it) != PackageManager.PERMISSION_GRANTED }
-        if (needed.isEmpty()) ListenerService.start(ctx, "dashboard")
-        else micLauncher.launch(needed.toTypedArray())
-    }
-
-    val setupItems = remember(tick) { Setup.items(ctx) }
-    val setupDone = setupItems.count { it.ok }
-    val wakeLabel = when {
-        !wakeOn -> "Wake word is off"
-        pausedUntil > System.currentTimeMillis() -> "Listening paused"
-        !running -> "Service not running"
-        wakeStatus == WakeWordEngine.Status.LISTENING -> "Listening for “$phrase”"
-        wakeStatus == WakeWordEngine.Status.NO_MODEL -> "Waiting for wake model"
-        wakeStatus == WakeWordEngine.Status.NO_PERMISSION -> "Microphone permission needed"
-        wakeStatus == WakeWordEngine.Status.ERROR -> "Microphone error"
-        wakeStatus == WakeWordEngine.Status.PAUSED -> "Temporarily paused"
-        else -> "Starting assistant…"
-    }
+    val nova = LocalContext.current.app
+    val state by nova.controller.state.collectAsState()
+    var draft by remember { mutableStateOf("") }
 
     Column(
         Modifier.fillMaxSize().background(
-            Brush.verticalGradient(
-                listOf(
-                    MaterialTheme.colorScheme.background,
-                    MaterialTheme.colorScheme.surface,
-                    MaterialTheme.colorScheme.background,
-                ),
-            ),
-        ).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+            Brush.verticalGradient(listOf(Color(0xFFF7FAFC), Color(0xFFEAF1F5), Color(0xFFF8FAFC))),
+        ).navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("N O V A", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.tertiary, fontWeight = FontWeight.Bold)
-                Text("Your command centre", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
-                Text(DateFormat.getDateInstance(DateFormat.FULL).format(Date()), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(Modifier.fillMaxWidth().height(52.dp), verticalAlignment = Alignment.CenterVertically) {
+            Surface(shape = CircleShape, color = Color.White, shadowElevation = 2.dp,
+                modifier = Modifier.size(42.dp).clickable { push(Screen.MENU) }) {
+                Box(contentAlignment = Alignment.Center) { Text("☰", color = Ink, fontSize = 22.sp) }
             }
-            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceVariant) {
-                Text("N", Modifier.padding(horizontal = 15.dp, vertical = 9.dp), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 20.sp)
+            Spacer(Modifier.width(13.dp))
+            Column(Modifier.weight(1f)) {
+                Text("N O V A", color = Ink, fontWeight = FontWeight.Bold, letterSpacing = 3.sp, fontSize = 17.sp)
+                Text("Your intelligent assistant", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+            }
+            Surface(shape = RoundedCornerShape(22.dp), color = Color.White, shadowElevation = 1.dp,
+                modifier = Modifier.clickable { push(Screen.HANDS_FREE) }) {
+                Row(Modifier.padding(horizontal = 13.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("◉", color = IceBlue, fontSize = 17.sp)
+                    Spacer(Modifier.width(6.dp))
+                    Text("Voice", color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                }
             }
         }
 
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(28.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-        ) {
-            Column(
-                Modifier.fillMaxWidth().background(
-                    Brush.linearGradient(
-                        listOf(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.surface, MaterialTheme.colorScheme.surfaceVariant),
-                    ),
-                ).padding(18.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
+        if (state.turns.isEmpty() && state.streaming.isBlank()) {
+            Column(Modifier.fillMaxWidth().weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                MiniCore(Modifier.size(112.dp))
+                Spacer(Modifier.height(20.dp))
+                Text("Hello, I'm NOVA", color = Ink, fontSize = 25.sp, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.height(7.dp))
+                Text("What can I help you with today?", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
+                Spacer(Modifier.height(22.dp))
+                Surface(color = Color.White.copy(alpha = 0.8f), shape = RoundedCornerShape(18.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFDCE7ED))) {
+                    Text("Ask a question, start a task, or explore an idea.", Modifier.padding(horizontal = 18.dp, vertical = 12.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                }
+            }
+        } else {
+            LazyColumn(
+                Modifier.weight(1f).fillMaxWidth().padding(top = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("NOVA CORE", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.tertiary, fontWeight = FontWeight.Bold)
-                        Text("Ready when you are", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    }
-                    Surface(shape = CircleShape, color = if (wakeOn && running) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.surface) {
-                        Text(if (wakeOn && running) "ACTIVE" else "STANDBY", Modifier.padding(horizontal = 12.dp, vertical = 7.dp), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface)
-                    }
-                }
-                Spacer(Modifier.height(8.dp))
-                NovaCoreVisual(Modifier.size(158.dp))
-                Text(wakeLabel, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (silent && wakeOn) {
-                    Text("Android is not providing microphone audio. Check assistant and battery permissions.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 6.dp))
-                }
-                Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Button(onClick = { nova.controller.activate("dashboard") }, modifier = Modifier.weight(1f)) {
-                        Text("Speak to NOVA")
-                    }
-                    OutlinedButton(onClick = { nova.controller.activate("dashboard", listen = false) }, modifier = Modifier.weight(1f)) {
-                        Text("Type command")
+                items(state.turns, key = { it.id }) { turn ->
+                    val mine = turn.who == Who.USER
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start) {
+                        Surface(
+                            color = if (mine) PaleBlue else Color.White,
+                            shape = RoundedCornerShape(20.dp),
+                            shadowElevation = 1.dp,
+                            border = androidx.compose.foundation.BorderStroke(1.dp, if (mine) Color(0xFFC8E2EF) else Color(0xFFE4EBEF)),
+                            modifier = Modifier.fillMaxWidth(0.88f),
+                        ) {
+                            Text(turn.text, Modifier.padding(horizontal = 15.dp, vertical = 12.dp), color = Ink, fontSize = 15.sp, lineHeight = 21.sp)
+                        }
                     }
                 }
-                Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Hands-free listening", fontWeight = FontWeight.Medium)
-                        Text(if (wakeOn) "Wake phrase: $phrase" else "Enable voice activation", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    Switch(checked = wakeOn, onCheckedChange = ::setWake)
-                }
-                if (pausedUntil > System.currentTimeMillis() && wakeOn) {
-                    TextButton(onClick = { ListenerService.resume(ctx) }) { Text("Resume listening") }
-                }
+                if (state.partial.isNotBlank()) item { ChatBubble(state.partial, true) }
+                if (state.streaming.isNotBlank()) item { ChatBubble(state.streaming, false) }
+                if (state.phase == Phase.THINKING && state.streaming.isBlank()) item { Text("NOVA is thinking…", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(10.dp)) }
             }
         }
 
-        Text("OVERVIEW", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.tertiary, fontWeight = FontWeight.Bold)
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            DashboardStat("SETUP", "$setupDone / ${setupItems.size}", "checks complete", Modifier.weight(1f))
-            DashboardStat("VOICE", if (wakeOn && running) "ON" else "OFF", "wake listener", Modifier.weight(1f))
-            DashboardStat("TOOLS", "64", "registered actions", Modifier.weight(1f))
-        }
-
-        Card(shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-            Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("System readiness", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                        Text("$setupDone of ${setupItems.size} setup checks complete", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    Text("${if (setupItems.isEmpty()) 0 else setupDone * 100 / setupItems.size}%", color = MaterialTheme.colorScheme.tertiary, fontWeight = FontWeight.Bold, fontSize = 20.sp)
+        Surface(
+            color = Color.White,
+            shape = RoundedCornerShape(28.dp),
+            shadowElevation = 5.dp,
+            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFDCE6EC)),
+        ) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 13.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("＋", color = IceBlue, fontSize = 25.sp, modifier = Modifier.clickable { push(Screen.MENU) }.padding(horizontal = 5.dp))
+                BasicTextField(
+                    value = draft,
+                    onValueChange = { draft = it },
+                    modifier = Modifier.weight(1f).padding(horizontal = 8.dp, vertical = 10.dp),
+                    textStyle = androidx.compose.ui.text.TextStyle(color = Ink, fontSize = 15.sp),
+                    decorationBox = { inner ->
+                        if (draft.isEmpty()) Text("Message NOVA…", color = Color(0xFF8998A2), fontSize = 15.sp)
+                        inner()
+                    },
+                )
+                Surface(shape = CircleShape, color = Color(0xFFE3F3F9), modifier = Modifier.size(40.dp).clickable { nova.controller.activate("chat", listen = true) }) {
+                    Box(contentAlignment = Alignment.Center) { Text("🎙", fontSize = 18.sp) }
                 }
-                Spacer(Modifier.height(10.dp))
-                Box(Modifier.fillMaxWidth().height(7.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant)) {
-                    Box(Modifier.fillMaxWidth(if (setupItems.isEmpty()) 0f else setupDone.toFloat() / setupItems.size).height(7.dp).clip(CircleShape).background(MaterialTheme.colorScheme.tertiary))
-                }
-                val missing = Setup.missingRuntime(ctx)
-                if (missing.isNotEmpty()) {
-                    Button(onClick = { permissionLauncher.launch(missing.toTypedArray()) }, modifier = Modifier.padding(top = 10.dp)) {
-                        Text("Grant missing permissions (${missing.size})")
-                    }
-                }
-                val visibleSetup = if (showAllSetup) setupItems else setupItems.filter { !it.ok }.sortedByDescending { it.important }
-                if (visibleSetup.isEmpty()) {
-                    Text("Core setup checks look good", Modifier.padding(top = 10.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary)
-                } else {
-                    visibleSetup.forEach { item ->
-                        SetupRow(item) { hostActivity?.let { item.fix(it) }; tick++ }
-                    }
-                }
-                TextButton(onClick = { showAllSetup = !showAllSetup }) {
-                    Text(if (showAllSetup) "Show only missing setup items" else "Show all setup items")
+                Spacer(Modifier.width(7.dp))
+                Surface(shape = CircleShape, color = IceBlue, modifier = Modifier.size(40.dp).clickable {
+                    val message = draft.trim()
+                    if (message.isNotEmpty()) { nova.controller.submitText(message); draft = "" }
+                }) {
+                    Box(contentAlignment = Alignment.Center) { Text("➤", color = Color.White, fontSize = 20.sp) }
                 }
             }
         }
-
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("AI ENGINE", Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.tertiary, fontWeight = FontWeight.Bold)
-            TextButton(onClick = { push(Screen.MODEL) }) { Text("Manage model  ›") }
-        }
-        AiModelCard { push(Screen.MODEL) }
-        WakeModelCard()
-
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("COMMAND CENTRE", Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.tertiary, fontWeight = FontWeight.Bold)
-            Text("TOOLS & SETTINGS", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        val destinations = Screen.entries.filter { it != Screen.HOME }
-        destinations.chunked(2).forEach { pair ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                pair.forEach { destination ->
-                    DashboardDestination(destination, Modifier.weight(1f)) { push(destination) }
-                }
-                if (pair.size == 1) Spacer(Modifier.weight(1f))
-            }
-        }
-        Spacer(Modifier.height(10.dp))
-        Text("NOVA • Personal AI assistant", Modifier.align(Alignment.CenterHorizontally), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.height(7.dp))
     }
 }
 
 @Composable
-private fun NovaCoreVisual(modifier: Modifier = Modifier) {
-    val transition = rememberInfiniteTransition(label = "nova-core")
-    val pulse by transition.animateFloat(
-        initialValue = 0.92f,
-        targetValue = 1.04f,
-        animationSpec = infiniteRepeatable(tween(2200), repeatMode = RepeatMode.Reverse),
-        label = "core-pulse",
-    )
-    val primary = MaterialTheme.colorScheme.primary
-    val accent = MaterialTheme.colorScheme.tertiary
-    Canvas(modifier) {
-        val center = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f)
-        val radius = size.minDimension * 0.34f
-        drawCircle(primary.copy(alpha = 0.08f), radius = radius * 1.42f * pulse, center = center)
-        drawCircle(primary.copy(alpha = 0.12f), radius = radius * 1.16f, center = center, style = Stroke(width = 2.dp.toPx()))
-        drawCircle(accent.copy(alpha = 0.7f), radius = radius * pulse, center = center, style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round))
-        drawCircle(Brush.radialGradient(listOf(accent.copy(alpha = 0.24f), primary.copy(alpha = 0.24f), androidx.compose.ui.graphics.Color.Transparent), center, radius), radius = radius * 0.78f, center = center)
-        drawCircle(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.8f), radius = radius * 0.12f, center = center)
-    }
-}
-
-@Composable
-private fun DashboardStat(title: String, value: String, caption: String, modifier: Modifier = Modifier) {
-    Card(modifier, shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(title, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.tertiary, fontWeight = FontWeight.Bold)
-            Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-            Text(caption, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun ChatBubble(text: String, user: Boolean) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = if (user) Arrangement.End else Arrangement.Start) {
+        Surface(color = if (user) PaleBlue else Color.White, shape = RoundedCornerShape(18.dp), shadowElevation = 1.dp) {
+            Text(text, Modifier.padding(14.dp), color = Ink, fontSize = 14.sp)
         }
     }
 }
 
 @Composable
-private fun DashboardDestination(destination: Screen, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val symbol = when (destination) {
-        Screen.WAKE -> "◉"
-        Screen.SPEECH -> "≈"
-        Screen.CUSTOM_WORDS -> "Aa"
-        Screen.VOICE -> "♫"
-        Screen.MODEL -> "✧"
-        Screen.ACTIONS -> "⌘"
-        Screen.HOME_ASSISTANT -> "⌂"
-        Screen.TOOLS -> "⚙"
-        Screen.POPUP -> "▣"
-        Screen.BACKGROUND -> "◌"
-        Screen.MEMORY -> "▤"
-        Screen.LOGS -> "≋"
-        Screen.ABOUT -> "ⓘ"
-        Screen.HOME -> "N"
+fun HandsFreeScreen(pop: () -> Unit) {
+    val nova = LocalContext.current.app
+    val state by nova.controller.state.collectAsState()
+    val status = when (state.phase) {
+        Phase.LISTENING -> "I'm listening"
+        Phase.THINKING -> "Thinking"
+        Phase.SPEAKING -> "Speaking"
+        else -> "Ready when you are"
     }
-    Surface(
-        modifier = modifier.clip(RoundedCornerShape(18.dp)).clickable(onClick = onClick),
-        shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 1.dp,
+    Column(
+        Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFE7F5FA), Color(0xFFF8FAFC), Color(0xFFDCEAF1)))).navigationBarsPadding().padding(20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 15.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
-                Text(symbol, color = MaterialTheme.colorScheme.tertiary, fontWeight = FontWeight.Bold)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Surface(shape = CircleShape, color = Color.White, modifier = Modifier.size(42.dp).clickable { pop() }) {
+                Box(contentAlignment = Alignment.Center) { Text("‹", color = Ink, fontSize = 30.sp) }
             }
-            Spacer(Modifier.width(10.dp))
-            Column(Modifier.weight(1f)) {
-                Text(destination.title, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-                Text(destination.subtitle, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-            }
-            Text("›", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 22.sp)
+            Text("Hands-free NOVA", Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center, color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+            Spacer(Modifier.size(42.dp))
         }
+        Spacer(Modifier.weight(1f))
+        MiniCore(Modifier.size(260.dp))
+        Spacer(Modifier.height(28.dp))
+        Text(status, color = Ink, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
+        Text("Talk naturally. NOVA is here to help.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+        Spacer(Modifier.height(28.dp))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            repeat(25) { i ->
+                val h = listOf(8, 14, 22, 12, 28, 17, 9, 24, 14, 31, 18, 10, 25, 15, 8, 20, 29, 13, 22, 9, 17, 26, 12, 19, 8)[i]
+                Box(Modifier.width(3.dp).height(h.dp).clip(CircleShape).background(IceBlue.copy(alpha = 0.75f)))
+            }
+        }
+        Spacer(Modifier.height(34.dp))
+        Surface(shape = CircleShape, color = IceBlue, shadowElevation = 8.dp, modifier = Modifier.size(78.dp).clickable { nova.controller.activate("hands-free", listen = true) }) {
+            Box(contentAlignment = Alignment.Center) { Text("🎙", color = Color.White, fontSize = 30.sp) }
+        }
+        Spacer(Modifier.height(12.dp))
+        Text("Tap to speak", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+        Spacer(Modifier.weight(1f))
+    }
+}
+
+@Composable
+fun NovaMenuScreen(push: (Screen) -> Unit) {
+    val destinations = Screen.entries.filter { it != Screen.HOME && it != Screen.MENU && it != Screen.HANDS_FREE }
+    Column(
+        Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFF7FAFC), Color(0xFFEAF1F5)))).padding(20.dp),
+    ) {
+        Text("‹   Back to NOVA", color = IceBlue, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { push(Screen.HOME) }.padding(vertical = 8.dp))
+        Spacer(Modifier.height(8.dp))
+        Text("NOVA MENU", color = Ink, fontSize = 23.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+        Text("Your assistant, tools and preferences", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+        Spacer(Modifier.height(18.dp))
+        Surface(color = Color.White.copy(alpha = 0.8f), shape = RoundedCornerShape(22.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFDCE6EC))) {
+            Column(Modifier.fillMaxWidth()) {
+                destinations.forEachIndexed { index, destination ->
+                    Row(
+                        Modifier.fillMaxWidth().clickable { push(destination) }.padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Surface(shape = RoundedCornerShape(12.dp), color = Color(0xFFE8F3F8), modifier = Modifier.size(38.dp)) {
+                            Box(contentAlignment = Alignment.Center) { Text(menuGlyph(destination), color = IceBlue, fontSize = 18.sp, fontWeight = FontWeight.Bold) }
+                        }
+                        Spacer(Modifier.width(13.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(destination.title, color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                            Text(destination.subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, maxLines = 1)
+                        }
+                        Text("›", color = IceBlue, fontSize = 24.sp)
+                    }
+                    if (index != destinations.lastIndex) androidx.compose.material3.HorizontalDivider(color = Color(0xFFE9EEF1))
+                }
+            }
+        }
+    }
+}
+
+private fun menuGlyph(s: Screen): String = when (s) {
+    Screen.WAKE -> "◉"
+    Screen.SPEECH -> "≈"
+    Screen.CUSTOM_WORDS -> "Aa"
+    Screen.VOICE -> "♫"
+    Screen.MODEL -> "✧"
+    Screen.ACTIONS -> "⌘"
+    Screen.HOME_ASSISTANT -> "⌂"
+    Screen.TOOLS -> "⚙"
+    Screen.POPUP -> "▣"
+    Screen.BACKGROUND -> "◌"
+    Screen.MEMORY -> "▤"
+    Screen.LOGS -> "≋"
+    Screen.ABOUT -> "ⓘ"
+    else -> "•"
+}
+
+@Composable
+private fun MiniCore(modifier: Modifier = Modifier) {
+    val transition = rememberInfiniteTransition(label = "nova-orb")
+    val spin by transition.animateFloat(0f, 360f, infiniteRepeatable(tween(9000, easing = LinearEasing)), label = "spin")
+    val breathe by transition.animateFloat(0.96f, 1.04f, infiniteRepeatable(tween(1800), repeatMode = RepeatMode.Reverse), label = "breathe")
+    Canvas(modifier) {
+        val c = center
+        val r = size.minDimension * 0.34f * breathe
+        drawCircle(Brush.radialGradient(listOf(Color(0x9976D5E8), Color(0x334E9FD0), Color.Transparent), c, r * 2.0f), r * 1.8f, c)
+        drawCircle(Color.White.copy(alpha = 0.9f), r * 0.92f, c)
+        drawCircle(Brush.radialGradient(listOf(Color(0xFFB9F2FA), Color(0xFF48A9E7), Color(0xFF536CE0)), c, r), r, c)
+        rotate(spin, c) {
+            drawOval(Brush.linearGradient(listOf(Color(0xFFE9FFFF), Color(0xFF43BCEB), Color(0xFF5267E8))), topLeft = Offset(c.x - r * 0.92f, c.y - r * 0.25f), size = androidx.compose.ui.geometry.Size(r * 1.84f, r * 0.5f), style = Stroke(width = r * 0.13f))
+            drawOval(Color.White.copy(alpha = 0.72f), topLeft = Offset(c.x - r * 0.58f, c.y - r * 0.78f), size = androidx.compose.ui.geometry.Size(r * 1.16f, r * 1.56f), style = Stroke(width = r * 0.035f))
+        }
+        drawCircle(Color.White.copy(alpha = 0.72f), r * 0.11f, Offset(c.x - r * 0.34f, c.y - r * 0.42f))
     }
 }
