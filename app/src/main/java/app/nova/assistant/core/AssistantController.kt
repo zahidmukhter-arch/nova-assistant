@@ -39,6 +39,8 @@ class AssistantController(private val app: NovaApp) {
     private var listenJob: Job? = null
     private var dismissJob: Job? = null
     private var lastInputVoice = false
+    /** True while the first-party chat/voice screen is rendering controller state inline. */
+    private var inlineMode = false
     private var ids = 0L
 
     private fun update(f: UiState.() -> UiState) = _state.update(f)
@@ -58,6 +60,7 @@ class AssistantController(private val app: NovaApp) {
 
     fun activate(source: String, listen: Boolean = true) {
         scope.launch {
+            inlineMode = false
             AppLog.d("ctl", "activate from $source (listen=$listen)")
             freshIfStale()
             show()
@@ -65,8 +68,33 @@ class AssistantController(private val app: NovaApp) {
         }
     }
 
+    /** Start voice recognition inside NOVA screens without launching the floating assistant popup. */
+    fun activateInline(source: String, listen: Boolean = true) {
+        scope.launch {
+            inlineMode = true
+            AppLog.d("ctl", "inline activate from $source (listen=$listen)")
+            freshIfStale()
+            showInline()
+            if (listen) startListening() else toReady(schedule = false)
+        }
+    }
+
+    /** Leave the inline voice screen while keeping the conversation available to the chat screen. */
+    fun deactivateInline() {
+        if (!inlineMode) return
+        inlineMode = false
+        cancelDismiss()
+        listenJob?.cancel()
+        stopRecognizer()
+        stopSpeaking()
+        app.wake.release(HOLD)
+        app.audio.releaseFocus()
+        update { copy(visible = false, phase = Phase.IDLE, partial = "", status = "", level = 0f) }
+    }
+
     fun onWakeWord(trailing: String?) {
         scope.launch {
+            inlineMode = false
             if (_state.value.phase == Phase.LISTENING) return@launch
             // a stray wake word (TV, other people) must not throw away a request that's being answered
             if (_state.value.phase == Phase.THINKING) { AppLog.d("ctl", "wake word ignored while thinking"); return@launch }
@@ -163,7 +191,9 @@ class AssistantController(private val app: NovaApp) {
         stopSpeaking()
         lastInputVoice = voice
         conv.lastActive = System.currentTimeMillis()
-        if (!_state.value.visible) show()
+        if (!_state.value.visible) {
+            if (inlineMode) showInline() else show()
+        }
         addTurn(Who.USER, t)
         update { copy(phase = Phase.THINKING, partial = "", streaming = "", status = "Thinking…", pending = null, level = 0f) }
         app.wake.release(HOLD)
@@ -206,6 +236,7 @@ class AssistantController(private val app: NovaApp) {
 
     /** Closes the popup and stops every sound Nova makes (voice, listening, earcons hold, audio focus). */
     fun dismiss(reason: String = "closed") {
+        inlineMode = false
         if (_state.value.visible) AppLog.d("ctl", "popup closed ($reason)")
         cancelDismiss()
         listenJob?.cancel()
@@ -289,12 +320,13 @@ class AssistantController(private val app: NovaApp) {
             }
         }
         // the popup may already be gone (e.g. hidden for a screenshot): never talk without it on screen
-        if (!app.popup.isShowing()) {
-            AppLog.d("ctl", "popup not on screen — not speaking")
+        val uiOnScreen = inlineMode || app.popup.isShowing()
+        if (!uiOnScreen) {
+            AppLog.d("ctl", "assistant UI not on screen — not speaking")
             if (r.dismiss) { dismiss("action done"); return }
         }
         val speak = s[K.ttsEnabled] && (lastInputVoice || !s[K.ttsOnlyVoice]) && r.reply.isNotBlank() &&
-            app.popup.isShowing() && !r.quiet
+            uiOnScreen && !r.quiet
         if (speak) {
             update { copy(phase = Phase.SPEAKING, status = "") }
             app.wake.hold(HOLD_TTS) // don't let our own voice trigger the wake word
@@ -334,6 +366,10 @@ class AssistantController(private val app: NovaApp) {
         app.popup.show()
     }
 
+    private fun showInline() {
+        update { copy(visible = true) }
+    }
+
     /** Every new ask starts a new chat; with "keep chat for N min" set, recent chats continue instead. */
     private fun freshIfStale() {
         val minutes = s[K.conversationMinutes]
@@ -356,7 +392,7 @@ class AssistantController(private val app: NovaApp) {
     private fun scheduleDismiss() {
         cancelDismiss()
         val sec = s[K.popupAutoDismissSec]
-        if (sec <= 0 || _state.value.typing || !_state.value.visible) return
+        if (inlineMode || sec <= 0 || _state.value.typing || !_state.value.visible) return
         // a pending "Send this?" gets longer before it quietly goes away (and is cancelled)
         val waitMs = sec * 1000L * (if (_state.value.pending != null) 3 else 1)
         dismissJob = scope.launch {
