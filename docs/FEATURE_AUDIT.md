@@ -1,39 +1,42 @@
 # NOVA AI — Feature Audit
 
-This register must be completed from source inspection and device tests. README descriptions are not verification evidence.
+Audit status: **initial source inspection only**. No device tests or verified build have been performed. README capability claims are not test evidence.
 
-| Capability | Source location | Android permission/API constraints | Status | Test evidence / issue |
-|---|---|---|---|---|
-| Wake word (Vosk) | To inspect | Microphone; foreground service/background limits | Not yet verified | |
-| Voice ID | To inspect | Microphone; local biometric-like voiceprint handling | Not yet verified | |
-| Speech-to-text | To inspect | Microphone / recognizer availability | Not yet verified | |
-| Text-to-speech | To inspect | TTS engine availability | Not yet verified | |
-| LiteRT-LM inference | To inspect | Model/runtime/device acceleration compatibility | Not yet verified | |
-| Quick commands / multi-command parsing | To inspect | Per-tool permissions | Not yet verified | |
-| Calls / dialler | To inspect | Dialler hand-off or call permissions | Not yet verified | |
-| SMS / messaging | To inspect | SMS role/permissions and app hand-offs | Not yet verified | |
-| WhatsApp hand-off | To inspect | Installed app and supported intents | Not yet verified | |
-| Notification read/reply | To inspect | Notification listener access; app reply actions vary | Not yet verified | |
-| Volume / media | To inspect | Audio APIs and media-session access | Not yet verified | |
-| Wi-Fi / Bluetooth / airplane mode | To inspect | Android-version restrictions; often settings-panel hand-off | Not yet verified | |
-| Flashlight / brightness / DND | To inspect | Camera/notification policy permissions and API restrictions | Not yet verified | |
-| Apps / app launch | To inspect | Package visibility and intents | Not yet verified | |
-| Accessibility screen read/tap/scroll | To inspect | User-enabled accessibility service; secure-window limits | Not yet verified | |
-| Screenshot / screen capture | To inspect | MediaProjection consent and Android restrictions | Not yet verified | |
-| Maps / navigation | To inspect | Maps app and location permissions as needed | Not yet verified | |
-| Web search / browser | To inspect | Network and provider availability | Not yet verified | |
-| Calendar / reminders / alarms / timers | To inspect | Calendar/notification/exact-alarm constraints | Not yet verified | |
-| Weather / location | To inspect | Network and location permissions as needed | Not yet verified | |
-| Camera / selfie | To inspect | Camera permission and foreground behavior | Not yet verified | |
-| Memory / notes / personal index | To inspect | Local data security, deletion and migrations | Not yet verified | |
-| Home Assistant | To inspect | User-configured endpoint, TLS and credentials | Not yet verified | |
+| Capability | Source inspected | Preliminary status | Findings / next verification |
+|---|---|---|---|
+| App shell / navigation | `ui/MainActivity.kt`, `ui/AssistActivity.kt` | Implemented; adaptive UX not verified | MainActivity uses a Compose Scaffold, TopAppBar and screen stack. Test compact/large widths, font scaling, rotation, insets and accessibility. |
+| Theme | `ui/theme/Theme.kt` | Partial | Dynamic Material You colors on Android 12+; static light/dark schemes below API 31. No evidence yet of responsive layout adaptation. |
+| App initialization | `NovaApp.kt` | Implemented; lifecycle not verified | Creates memory, speech, LLM, tools, agent, popup and Home Assistant managers. Separate `:llm` process returns early from app initialization. Test process restart and dependency ordering. |
+| Wake word / listener | `service/ListenerService.kt`, `NovaApp.kt` | Implemented; device behavior not verified | Microphone foreground service, Vosk model download, wake engine, battery/screen/call conditions. Validate Android 12 foreground start and reboot behavior. |
+| Voice ID | Imported by `NovaApp.kt`; implementation not yet inspected | Not yet verified | Inspect enrollment, matching thresholds, false accept/reject and local voiceprint deletion. |
+| Speech-to-text / TTS | Speech packages referenced by `NovaApp.kt` | Not yet verified | Inspect offline fallback, recognizer availability, cancellation and TTS engine failure paths. |
+| LiteRT-LM / MediaPipe inference | `llm/LlmManager.kt`, `llm/LlmService.kt`, Gradle dependencies | Implemented; runtime not verified | Local model isolated in `:llm` process; single-thread dispatcher and mutex. Benchmark model load, generation, memory, GPU fallback and process death on target phone. |
+| Remote model backend | `llm/LlmManager.kt`, `core/Settings.kt` | Implemented; security review required | Remote URL/model/key settings exist. Remote key is stored in ordinary SharedPreferences and is passed through a Bundle to the model process. Review secret storage and IPC exposure. |
+| Agent / quick commands | `agent/Agent.kt` | Partial audit | Pending confirmations, slot filling, quick-command parsing and compound requests are present. Full tool execution matrix still required. |
+| Tool registry / individual tools | ToolRegistry source path not yet established | Not yet verified | Search/code index did not return paths. Do not count README list as proof. Locate actual registry and each implementation before marking capabilities complete. |
+| Home Assistant | `home/HomeAssistant.kt` | Implemented; security review required | REST API, OAuth/token flow, entity cache and Assist fallback. Supports HTTP local URLs; validate HTTPS, auth, TLS and sensitive-action confirmations. |
+| Memory / notes / history | `core/MemoryStore.kt` | Implemented; privacy issue identified | Facts, notes and history stored as JSON in ordinary SharedPreferences. Add encrypted storage/migration review and verify deletion semantics. |
+| Settings | `core/Settings.kt` | Implemented; privacy review required | Numerous controls exist, including remote keys, HF token and Home Assistant tokens in preferences. Verify migration and protect credentials. |
+| Accessibility / notification listener | Manifest + accessibility XML | Declared; runtime not verified | User-enabled services are declared. Verify service metadata, least-privilege behavior, secure-window restrictions and notification reply compatibility. |
+| Manifest / permissions | `app/src/main/AndroidManifest.xml` | Review required | Broad permission surface includes SMS, call log, contacts, location, overlay, package visibility and accessibility. Verify each permission is necessary and requested just in time. |
+| Network security | Manifest + `res/xml/network_security_config.xml` | Security concern identified | Cleartext traffic is permitted globally to support local HTTP endpoints; user-installed CAs are trusted globally. Scope exceptions to configured local hosts or prefer HTTPS and explicit trust controls. |
+| CI / build | `gradle-wrapper.properties`, `.github/workflows/build.yml` | Manual workflow only; build unverified | Wrapper uses Gradle 8.14.3. Workflow is `workflow_dispatch` only, uses JDK 21, installs SDK 36/build-tools 35 and runs `assembleRelease`. No automatic PR/push validation or test/lint steps found in inspected workflow. |
+| Android 12 compatibility | Manifest, theme and service source | Not yet verified | Xiaomi Mi 10T target validation is still required; Android 12/API 31 dynamic theme and microphone foreground-service behavior need device tests. |
+
+## Priority findings (source-level; not yet reproduced at runtime)
+
+1. **Credential storage:** remote API key, Hugging Face token and Home Assistant tokens appear to be preference-backed strings. Review encrypted storage, backup policy, logs and migration.
+2. **Network trust scope:** global cleartext allowance and trust of user CAs expand the trust boundary. Design a local-server-only policy or use HTTPS with explicit configuration.
+3. **Permission surface:** audit each manifest permission against a real feature and request it only at point of use. Some device controls are restricted on modern Android and must degrade to Settings panels.
+4. **Tool parity is unproven:** actual registry and per-tool source mapping still need to be located; approximately 60 is a README claim, not a verified count.
+5. **Adaptive UI is unproven:** Compose and dynamic colors are present, but responsive layouts and accessibility must be tested and improved.
 
 ## Status definitions
 
-- **Verified:** source path inspected and successful test evidence recorded on the target device.
+- **Verified:** source inspected and successful test evidence recorded on the target device.
 - **Partial:** implementation exists but behavior, edge cases or target-device compatibility is incomplete.
 - **Blocked:** implementation depends on Android/OEM restrictions, missing credentials, hardware or external service.
 - **Missing:** no implementation found after source search.
 - **Not yet verified:** not audited yet.
 
-Record the exact Android version, device, app version, permissions, test steps and observed result for every verified capability.
+Record device, Android version, app version, permissions, steps and observed result for every verified capability.
