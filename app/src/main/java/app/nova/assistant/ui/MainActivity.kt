@@ -110,6 +110,16 @@ class MainActivity : ComponentActivity() {
         setContent { NovaTheme { NovaRoot(requestedScreen) } }
     }
 
+    override fun onResume() {
+        super.onResume()
+        app.controller.setAppUiVisible(true)
+    }
+
+    override fun onPause() {
+        app.controller.setAppUiVisible(false)
+        super.onPause()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handleIntent(intent)
