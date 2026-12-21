@@ -13,7 +13,7 @@ Audit status: **initial source inspection only**. No device tests or verified bu
 | LiteRT-LM / MediaPipe inference | `llm/LlmManager.kt`, `llm/LlmService.kt`, Gradle dependencies | Implemented; runtime not verified | Local model isolated in `:llm` process; single-thread dispatcher and mutex. Benchmark model load, generation, memory, GPU fallback and process death on target phone. |
 | Remote model backend | `llm/LlmManager.kt`, `core/Settings.kt` | Implemented; security review required | Remote URL/model/key settings exist. Remote key is stored in ordinary SharedPreferences and is passed through a Bundle to the model process. Review secret storage and IPC exposure. |
 | Agent / quick commands | `agent/Agent.kt` | Partial audit | Pending confirmations, slot filling, quick-command parsing and compound requests are present. Full tool execution matrix still required. |
-| Tool registry / individual tools | ToolRegistry source path not yet established | Not yet verified | Search/code index did not return paths. Do not count README list as proof. Locate actual registry and each implementation before marking capabilities complete. |
+| Tool registry / individual tools | `tools/Tool.kt`, `tools/*Tools.kt`, `tools/WebSearch.kt`, `agent/Agent.kt` | Source inventory complete; runtime unverified | `ToolRegistry.all` composes 64 unique `Tool` declarations across 12 tool groups (including the assistant control tools). The README's “about 60” is an approximate count. See `TOOL_REGISTRY_AUDIT.md` for the exact names and source mapping. Every action still needs behavior/permission/confirmation testing on-device. |
 | Home Assistant | `home/HomeAssistant.kt` | Implemented; security review required | REST API, OAuth/token flow, entity cache and Assist fallback. Supports HTTP local URLs; validate HTTPS, auth, TLS and sensitive-action confirmations. |
 | Memory / notes / history | `core/MemoryStore.kt` | Implemented; privacy issue identified | Facts, notes and history stored as JSON in ordinary SharedPreferences. Add encrypted storage/migration review and verify deletion semantics. |
 | Settings | `core/Settings.kt` | Implemented; privacy review required | Numerous controls exist, including remote keys, HF token and Home Assistant tokens in preferences. Verify migration and protect credentials. |
@@ -28,7 +28,7 @@ Audit status: **initial source inspection only**. No device tests or verified bu
 1. **Credential storage:** remote API key, Hugging Face token and Home Assistant tokens appear to be preference-backed strings. Review encrypted storage, backup policy, logs and migration.
 2. **Network trust scope:** global cleartext allowance and trust of user CAs expand the trust boundary. Design a local-server-only policy or use HTTPS with explicit configuration.
 3. **Permission surface:** audit each manifest permission against a real feature and request it only at point of use. Some device controls are restricted on modern Android and must degrade to Settings panels.
-4. **Tool parity is unproven:** actual registry and per-tool source mapping still need to be located; approximately 60 is a README claim, not a verified count.
+4. **Tool runtime parity is unproven:** source inspection confirms 64 unique registered tool declarations, but this does not prove each action works across Android versions/OEMs or that every permission/confirmation path is correct.
 5. **Adaptive UI is unproven:** Compose and dynamic colors are present, but responsive layouts and accessibility must be tested and improved.
 
 ## Status definitions
