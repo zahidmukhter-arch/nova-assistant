@@ -107,14 +107,7 @@ fun HomeScreen(push: (Screen) -> Unit) {
                 Text("N O V A", color = Ink, fontWeight = FontWeight.Bold, letterSpacing = 3.sp, fontSize = 17.sp)
                 Text("Your intelligent assistant", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
             }
-            Surface(shape = RoundedCornerShape(22.dp), color = Color.White, shadowElevation = 1.dp,
-                modifier = Modifier.clickable { push(Screen.HANDS_FREE) }) {
-                Row(Modifier.padding(horizontal = 13.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("◉", color = IceBlue, fontSize = 17.sp)
-                    Spacer(Modifier.width(6.dp))
-                    Text("Voice", color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                }
-            }
+            Spacer(Modifier.size(4.dp))
         }
 
         if (state.turns.isEmpty() && state.streaming.isBlank()) {
@@ -184,12 +177,12 @@ fun HomeScreen(push: (Screen) -> Unit) {
                         inner()
                     },
                 )
-                Surface(shape = CircleShape, color = Color(0xFFE3F3F9), modifier = Modifier.size(40.dp).clickable { push(Screen.HANDS_FREE) }) {
-                    Box(contentAlignment = Alignment.Center) { Text("🎙", fontSize = 18.sp) }
-                }
-                Spacer(Modifier.width(7.dp))
                 Surface(shape = CircleShape, color = IceBlue, modifier = Modifier.size(40.dp).clickable { sendDraft() }) {
                     Box(contentAlignment = Alignment.Center) { Text("➤", color = Color.White, fontSize = 20.sp) }
+                }
+                Spacer(Modifier.width(7.dp))
+                Surface(shape = CircleShape, color = IceBlue.copy(alpha = 0.12f), modifier = Modifier.size(40.dp).clickable { push(Screen.HANDS_FREE) }) {
+                    Box(contentAlignment = Alignment.Center) { VoiceGlyph(Modifier.size(21.dp), IceBlue) }
                 }
             }
         }
@@ -280,8 +273,11 @@ fun HandsFreeScreen(pop: () -> Unit) {
             }
         }
         Spacer(Modifier.height(30.dp))
-        Surface(shape = CircleShape, color = IceBlue, shadowElevation = 8.dp, modifier = Modifier.size(78.dp).clickable { nova.controller.onMicButton() }) {
-            Box(contentAlignment = Alignment.Center) { Text(if (state.phase == Phase.LISTENING) "■" else "🎙", color = Color.White, fontSize = 27.sp) }
+        Surface(shape = CircleShape, color = IceBlue, shadowElevation = 8.dp, modifier = Modifier.size(66.dp).clickable { nova.controller.onMicButton() }) {
+            Box(contentAlignment = Alignment.Center) {
+                if (state.phase == Phase.LISTENING) Text("Ⅱ", color = Color.White, fontSize = 25.sp)
+                else VoiceGlyph(Modifier.size(28.dp), Color.White)
+            }
         }
         Spacer(Modifier.height(12.dp))
         Text(if (state.phase == Phase.LISTENING) "Tap to stop listening" else "Tap to speak", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
@@ -343,19 +339,66 @@ private fun menuGlyph(s: Screen): String = when (s) {
 
 @Composable
 private fun MiniCore(modifier: Modifier = Modifier) {
-    val transition = rememberInfiniteTransition(label = "nova-orb")
-    val spin by transition.animateFloat(0f, 360f, infiniteRepeatable(tween(9000, easing = LinearEasing)), label = "spin")
-    val breathe by transition.animateFloat(0.96f, 1.04f, infiniteRepeatable(tween(1800), repeatMode = RepeatMode.Reverse), label = "breathe")
+    val transition = rememberInfiniteTransition(label = "nova-neural-core")
+    val rotation by transition.animateFloat(0f, 360f, infiniteRepeatable(tween(18000, easing = LinearEasing)), label = "neural-rotation")
+    val pulse by transition.animateFloat(0.94f, 1.02f, infiniteRepeatable(tween(2400), repeatMode = RepeatMode.Reverse), label = "neural-pulse")
     Canvas(modifier) {
         val c = center
-        val r = size.minDimension * 0.34f * breathe
-        drawCircle(Brush.radialGradient(listOf(Color(0x9976D5E8), Color(0x334E9FD0), Color.Transparent), c, r * 2.0f), r * 1.8f, c)
-        drawCircle(Color.White.copy(alpha = 0.9f), r * 0.92f, c)
-        drawCircle(Brush.radialGradient(listOf(Color(0xFFB9F2FA), Color(0xFF48A9E7), Color(0xFF536CE0)), c, r), r, c)
-        rotate(spin, c) {
-            drawOval(Brush.linearGradient(listOf(Color(0xFFE9FFFF), Color(0xFF43BCEB), Color(0xFF5267E8))), topLeft = Offset(c.x - r * 0.92f, c.y - r * 0.25f), size = androidx.compose.ui.geometry.Size(r * 1.84f, r * 0.5f), style = Stroke(width = r * 0.13f))
-            drawOval(Color.White.copy(alpha = 0.72f), topLeft = Offset(c.x - r * 0.58f, c.y - r * 0.78f), size = androidx.compose.ui.geometry.Size(r * 1.16f, r * 1.56f), style = Stroke(width = r * 0.035f))
+        val r = size.minDimension * 0.39f * pulse
+        val cyan = Color(0xFF58C7E8)
+        val blue = Color(0xFF4E83B8)
+        val pale = Color(0xFFB9E7F3)
+        drawCircle(Brush.radialGradient(listOf(Color(0x334E9FD0), Color(0x1476D5E8), Color.Transparent), c, r * 2.25f), r * 2.0f, c)
+        drawCircle(blue.copy(alpha = 0.24f), r * 1.30f, c, style = Stroke(r * 0.012f))
+        drawCircle(cyan.copy(alpha = 0.42f), r * 1.08f, c, style = Stroke(r * 0.018f))
+        drawCircle(blue.copy(alpha = 0.30f), r * 0.82f, c, style = Stroke(r * 0.012f))
+        val nodes = (0 until 12).map { i ->
+            val a = Math.toRadians(i * 30.0 + rotation * 0.12)
+            Offset(c.x + kotlin.math.cos(a).toFloat() * r * 1.04f, c.y + kotlin.math.sin(a).toFloat() * r * 1.04f)
         }
-        drawCircle(Color.White.copy(alpha = 0.72f), r * 0.11f, Offset(c.x - r * 0.34f, c.y - r * 0.42f))
+        val inner = (0 until 8).map { i ->
+            val a = Math.toRadians(i * 45.0 - rotation * 0.18)
+            Offset(c.x + kotlin.math.cos(a).toFloat() * r * 0.58f, c.y + kotlin.math.sin(a).toFloat() * r * 0.58f)
+        }
+        nodes.forEachIndexed { i, p ->
+            val q = nodes[(i + 1) % nodes.size]
+            drawLine(blue.copy(alpha = 0.42f), p, q, strokeWidth = r * 0.012f)
+            drawLine(cyan.copy(alpha = 0.35f), p, inner[i % inner.size], strokeWidth = r * 0.014f)
+            drawCircle(cyan.copy(alpha = 0.18f), r * 0.075f, p)
+            drawCircle(pale.copy(alpha = 0.88f), r * 0.026f, p)
+        }
+        inner.forEachIndexed { i, p ->
+            drawLine(blue.copy(alpha = 0.34f), p, inner[(i + 2) % inner.size], strokeWidth = r * 0.012f)
+            drawCircle(cyan.copy(alpha = 0.72f), r * 0.035f, p)
+        }
+        rotate(rotation * 0.16f, c) {
+            drawRoundRect(Brush.linearGradient(listOf(Color(0xFF253D55), Color(0xFF416E91), Color(0xFF1D354D))), Offset(c.x - r * 0.34f, c.y - r * 0.34f), androidx.compose.ui.geometry.Size(r * 0.68f, r * 0.68f), androidx.compose.ui.geometry.CornerRadius(r * 0.09f))
+            drawRoundRect(cyan.copy(alpha = 0.9f), Offset(c.x - r * 0.25f, c.y - r * 0.25f), androidx.compose.ui.geometry.Size(r * 0.50f, r * 0.50f), androidx.compose.ui.geometry.CornerRadius(r * 0.045f), style = Stroke(width = r * 0.018f))
+            for (i in -2..2) {
+                val d = i * r * 0.105f
+                drawLine(cyan.copy(alpha = 0.65f), Offset(c.x - r * 0.43f, c.y + d), Offset(c.x - r * 0.34f, c.y + d), r * 0.018f)
+                drawLine(cyan.copy(alpha = 0.65f), Offset(c.x + r * 0.34f, c.y + d), Offset(c.x + r * 0.43f, c.y + d), r * 0.018f)
+                drawLine(cyan.copy(alpha = 0.65f), Offset(c.x + d, c.y - r * 0.43f), Offset(c.x + d, c.y - r * 0.34f), r * 0.018f)
+                drawLine(cyan.copy(alpha = 0.65f), Offset(c.x + d, c.y + r * 0.34f), Offset(c.x + d, c.y + r * 0.43f), r * 0.018f)
+            }
+            drawCircle(Color(0xFFBCEFFC), r * 0.075f, c)
+            drawCircle(Color.White.copy(alpha = 0.55f), r * 0.025f, Offset(c.x - r * 0.10f, c.y - r * 0.10f))
+        }
+    }
+}
+
+@Composable
+private fun VoiceGlyph(modifier: Modifier = Modifier, color: Color) {
+    Canvas(modifier) {
+        val centerX = size.width / 2f
+        val centerY = size.height / 2f
+        val widths = listOf(0.24f, 0.18f, 0.24f, 0.18f, 0.24f)
+        val heights = listOf(0.38f, 0.72f, 0.96f, 0.64f, 0.36f)
+        val gap = size.width * 0.13f
+        widths.forEachIndexed { i, widthFactor ->
+            val h = size.height * heights[i]
+            val x = centerX + (i - 2) * gap
+            drawLine(color, Offset(x, centerY - h / 2f), Offset(x, centerY + h / 2f), strokeWidth = size.width * widthFactor, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+        }
     }
 }
