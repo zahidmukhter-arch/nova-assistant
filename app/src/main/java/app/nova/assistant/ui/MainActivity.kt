@@ -112,11 +112,11 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        app.controller.setAppUiVisible(true)
+        this.app.controller.setAppUiVisible(true)
     }
 
     override fun onPause() {
-        app.controller.setAppUiVisible(false)
+        this.app.controller.setAppUiVisible(false)
         super.onPause()
     }
 
