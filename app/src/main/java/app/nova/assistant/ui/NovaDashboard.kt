@@ -256,13 +256,10 @@ private fun NovaCoreVisual(modifier: Modifier = Modifier) {
         drawCircle(primary.copy(alpha = 0.08f), radius = radius * 1.42f * pulse, center = center)
         drawCircle(primary.copy(alpha = 0.12f), radius = radius * 1.16f, center = center, style = Stroke(width = 2.dp.toPx()))
         drawCircle(accent.copy(alpha = 0.7f), radius = radius * pulse, center = center, style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round))
-        drawCircle(Brush.radialGradient(listOf(ColorForCore(accent), ColorForCore(primary), androidx.compose.ui.graphics.Color.Transparent), center, radius), radius = radius * 0.78f, center = center)
+        drawCircle(Brush.radialGradient(listOf(accent.copy(alpha = 0.24f), primary.copy(alpha = 0.24f), androidx.compose.ui.graphics.Color.Transparent), center, radius), radius = radius * 0.78f, center = center)
         drawCircle(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.8f), radius = radius * 0.12f, center = center)
     }
 }
-
-@Composable
-private fun ColorForCore(color: androidx.compose.ui.graphics.Color) = color.copy(alpha = 0.24f)
 
 @Composable
 private fun DashboardStat(title: String, value: String, caption: String, modifier: Modifier = Modifier) {
