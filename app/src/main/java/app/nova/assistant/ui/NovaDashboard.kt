@@ -266,12 +266,7 @@ fun HandsFreeScreen(pop: () -> Unit) {
             )
         }
         Spacer(Modifier.height(24.dp))
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            repeat(25) { i ->
-                val h = listOf(8, 14, 22, 12, 28, 17, 9, 24, 14, 31, 18, 10, 25, 15, 8, 20, 29, 13, 22, 9, 17, 26, 12, 19, 8)[i]
-                Box(Modifier.width(3.dp).height(h.dp).clip(CircleShape).background(IceBlue.copy(alpha = 0.75f)))
-            }
-        }
+        AudioStateWaveform(state.phase, Modifier.fillMaxWidth().height(112.dp))
         Spacer(Modifier.height(30.dp))
         Surface(shape = CircleShape, color = IceBlue, shadowElevation = 8.dp, modifier = Modifier.size(66.dp).clickable { nova.controller.onMicButton() }) {
             Box(contentAlignment = Alignment.Center) {
@@ -282,6 +277,63 @@ fun HandsFreeScreen(pop: () -> Unit) {
         Spacer(Modifier.height(12.dp))
         Text(if (state.phase == Phase.LISTENING) "Tap to stop listening" else "Tap to speak", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
         Spacer(Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun AudioStateWaveform(phase: Phase, modifier: Modifier = Modifier) {
+    val target = when (phase) {
+        Phase.LISTENING -> Color(0xFF25A9D6) // active input: ice blue
+        Phase.THINKING -> Color(0xFF8B78D8)  // processing: violet
+        Phase.SPEAKING -> Color(0xFF25B6A5)  // response: teal
+        else -> Color(0xFF83AFC5)
+    }
+    val tint by androidx.compose.animation.animateColorAsState(
+        targetValue = target,
+        animationSpec = tween(durationMillis = 650),
+        label = "voice-state-colour",
+    )
+    val transition = rememberInfiniteTransition(label = "audio-wave")
+    val travel by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = (Math.PI * 2.0).toFloat(),
+        animationSpec = infiniteRepeatable(tween(1700, easing = LinearEasing)),
+        label = "wave-travel",
+    )
+    val breathe by transition.animateFloat(
+        initialValue = 0.72f,
+        targetValue = 1.0f,
+        animationSpec = infiniteRepeatable(tween(850), repeatMode = RepeatMode.Reverse),
+        label = "wave-breathe",
+    )
+    Canvas(modifier) {
+        val count = 49
+        val centerY = size.height / 2f
+        val step = size.width / (count + 1)
+        val barWidth = (step * 0.34f).coerceAtLeast(2.dp.toPx())
+        val phaseBoost = when (phase) {
+            Phase.LISTENING -> 0.78f
+            Phase.THINKING -> 0.48f
+            Phase.SPEAKING -> 0.95f
+            else -> 0.20f
+        }
+        for (i in 0 until count) {
+            val x = step * (i + 1)
+            val position = i.toFloat() / (count - 1)
+            val envelope = 0.20f + 0.80f * kotlin.math.sin(position * Math.PI).toFloat()
+            val carrier = kotlin.math.sin(i * 0.73f + travel * 1.35f).toFloat()
+            val secondary = kotlin.math.cos(i * 0.31f - travel * 0.8f).toFloat()
+            val harmonic = (0.52f + 0.30f * carrier + 0.18f * secondary).coerceIn(0.10f, 1f)
+            val height = size.height * 0.78f * envelope * harmonic * (0.58f + phaseBoost * breathe)
+            val alpha = (0.48f + 0.48f * harmonic).coerceIn(0.35f, 1f)
+            drawLine(
+                color = tint.copy(alpha = alpha),
+                start = Offset(x, centerY - height / 2f),
+                end = Offset(x, centerY + height / 2f),
+                strokeWidth = barWidth,
+                cap = androidx.compose.ui.graphics.StrokeCap.Round,
+            )
+        }
     }
 }
 
