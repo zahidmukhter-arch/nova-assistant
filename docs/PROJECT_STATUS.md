@@ -29,7 +29,7 @@
 - Remote API key, Hugging Face token and Home Assistant credentials are preference-backed; secure storage and migration need review.
 - Manifest and network security configuration permit cleartext traffic broadly to support local HTTP endpoints; scope this more narrowly.
 - Manifest requests a broad permission surface; audit necessity, runtime prompts and Android-version restrictions.
-- Current inspected GitHub Actions workflow is manual-only (`workflow_dispatch`) and builds a release APK; no automatic PR/push validation was found in that workflow.
+- Updated `.github/workflows/build.yml` to run on pushes to `nova-adaptive-foundation`, pull requests targeting `main` or the feature branch, and manual dispatch. It now runs wrapper validation, unit tests, lint, debug/release APK builds and uploads APK artifacts. The GitHub run query for the workflow commit returned no run yet; execution is not confirmed.
 - The source's current theme uses Android dynamic colors on API 31+ and static schemes below API 31; adaptive layout support has not been demonstrated.
 
 ## Not yet established
