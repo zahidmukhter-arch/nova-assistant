@@ -29,12 +29,12 @@
 - Remote API key, Hugging Face token and Home Assistant credentials are preference-backed; secure storage and migration need review.
 - Manifest and network security configuration permit cleartext traffic broadly to support local HTTP endpoints; scope this more narrowly.
 - Manifest requests a broad permission surface; audit necessity, runtime prompts and Android-version restrictions.
-- Updated `.github/workflows/build.yml` to run on pushes to `nova-adaptive-foundation`, pull requests targeting `main` or the feature branch, and manual dispatch. It now runs wrapper validation, unit tests, lint, debug/release APK builds and uploads APK artifacts. The GitHub run query for the workflow commit returned no run yet; execution is not confirmed.
+- Updated `.github/workflows/build.yml` to run on pushes to `nova-adaptive-foundation`, pull requests targeting `main` or the feature branch, and manual dispatch. It runs wrapper validation, unit tests, lint, debug/release APK builds and uploads APK artifacts. The first observed run exposed an SDK bootstrap issue; the action was removed and the workflow now invokes the runner's `sdkmanager` directly. Corrected-run success remains unverified.
 - The source's current theme uses Android dynamic colors on API 31+ and static schemes below API 31; adaptive layout support has not been demonstrated.
 
 ## Not yet established
 
-- Clean baseline build result, lint/test results and CI state.
+- Clean baseline build result, lint/test results and target-device install. The first CI run (run 50744704163) failed in `android-actions/setup-android@v3` before Gradle: its setup script requested the obsolete SDK package `tools`. The workflow was changed to use the runner-provided `sdkmanager` directly; the corrected workflow run has not yet been observed.
 - Complete source-tree and tool-registry inventory.
 - Runtime compatibility, inference latency, memory and thermal behavior on Xiaomi Mi 10T / Android 12.
 - Release APK availability and successful installation.
