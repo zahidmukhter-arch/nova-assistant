@@ -41,6 +41,8 @@ The source files contain **64 `Tool` declarations, all with unique names**. The 
 - `ToolRegistry.run()` catches security exceptions and ordinary failures, logs tool execution, and returns a user-facing failure rather than crashing the agent.
 - `Args` provides lenient string, number, boolean and list parsing to tolerate common model argument-format mistakes.
 - The registry itself does not prove that each tool's internal permission checks, Android API behavior, confirmation policy or external service interaction is correct. Those need per-tool tests.
+- `scripts/verify_tool_registry.py` now provides a source-integrity check in CI for the exact 64 names, duplicates and registry group wiring. It is not a behavior test.
+- The repository currently contains no `src/test` or `src/androidTest` test files. The Gradle unit-test task passed in CI, but there are no authored behavioral unit/instrumentation tests yet; do not interpret that task's green status as broad feature coverage.
 
 ## Important implementation caveats to verify
 
