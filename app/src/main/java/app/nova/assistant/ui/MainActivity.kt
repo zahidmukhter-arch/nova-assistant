@@ -159,7 +159,7 @@ fun NovaRoot(requested: MutableState<String?>) {
         Box(Modifier.padding(padding).fillMaxSize()) {
             when (current) {
                 Screen.HOME -> HomeScreen(push)
-                Screen.MENU -> NovaMenuScreen(push)
+                Screen.MENU -> NovaMenuScreen(pop, push)
                 Screen.HANDS_FREE -> HandsFreeScreen(pop)
                 Screen.WAKE -> WakeScreen()
                 Screen.SPEECH -> SpeechScreen()
