@@ -337,7 +337,7 @@ fun LegacyHomeScreen(push: (Screen) -> Unit) {
 }
 
 @Composable
-private fun SetupRow(item: Setup.Item, onFix: () -> Unit) {
+fun SetupRow(item: Setup.Item, onFix: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(
             painterResource(if (item.ok) R.drawable.ic_check else R.drawable.ic_warning), null,
