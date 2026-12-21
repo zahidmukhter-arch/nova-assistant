@@ -43,6 +43,9 @@ jobs:
       - name: Validate Gradle wrapper
         uses: gradle/actions/wrapper-validation@v4
 
+      - name: Verify tool registry inventory
+        run: python3 scripts/verify_tool_registry.py
+
       - name: Run unit tests and lint
         run: |
           chmod +x gradlew
