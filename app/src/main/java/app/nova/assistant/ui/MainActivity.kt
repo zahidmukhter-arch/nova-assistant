@@ -140,18 +140,18 @@ fun NovaRoot(requested: MutableState<String?>) {
     BackHandler(enabled = stack.size > 1) { pop() }
 
     var firstRun by rememberPref(K.firstRunDone)
-    val name by rememberPref(K.assistantName)
-
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(if (current == Screen.HOME) name else current.title) },
-                navigationIcon = {
-                    if (stack.size > 1) {
-                        IconButton(onClick = pop) { Text("‹", fontSize = 32.sp) }
-                    }
-                },
-            )
+            if (current != Screen.HOME) {
+                TopAppBar(
+                    title = { Text(current.title) },
+                    navigationIcon = {
+                        if (stack.size > 1) {
+                            IconButton(onClick = pop) { Text("‹", fontSize = 32.sp) }
+                        }
+                    },
+                )
+            }
         },
     ) { padding ->
         Box(Modifier.padding(padding).fillMaxSize()) {
